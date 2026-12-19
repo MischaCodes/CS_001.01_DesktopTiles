@@ -1,0 +1,121 @@
+<Application x:Class="DesktopTiles.App"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             StartupUri="MainWindow.xaml">
+    <Application.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVis"/>
+        <!-- Kachelmaße; werden zur Laufzeit je nach Einstellung (Klein/Mittel/Groß) überschrieben. -->
+        <sys:Double xmlns:sys="clr-namespace:System;assembly=System.Runtime" x:Key="TileW">94</sys:Double>
+        <sys:Double xmlns:sys="clr-namespace:System;assembly=System.Runtime" x:Key="TileH">84</sys:Double>
+        <sys:Double xmlns:sys="clr-namespace:System;assembly=System.Runtime" x:Key="IconSize">34</sys:Double>
+        <sys:Double xmlns:sys="clr-namespace:System;assembly=System.Runtime" x:Key="GlyphSize">28</sys:Double>
+        <sys:Double xmlns:sys="clr-namespace:System;assembly=System.Runtime" x:Key="LabelSize">12</sys:Double>
+        <sys:Double xmlns:sys="clr-namespace:System;assembly=System.Runtime" x:Key="LabelMaxH">32</sys:Double>
+        <sys:Double xmlns:sys="clr-namespace:System;assembly=System.Runtime" x:Key="StackW">140</sys:Double>
+        <sys:Double xmlns:sys="clr-namespace:System;assembly=System.Runtime" x:Key="StackH">142</sys:Double>
+        <SolidColorBrush x:Key="Glass" Color="#66283048"/>
+        <SolidColorBrush x:Key="GlassHover" Color="#99384264"/>
+        <DropShadowEffect x:Key="TextShadow" BlurRadius="4" ShadowDepth="1" Opacity="0.85" Color="Black"/>
+        <SolidColorBrush x:Key="Bg" Color="#1E1F24"/>
+        <SolidColorBrush x:Key="Panel" Color="#2A2C33"/>
+        <SolidColorBrush x:Key="PanelHover" Color="#3A3D47"/>
+        <SolidColorBrush x:Key="Fg" Color="#ECECEC"/>
+        <SolidColorBrush x:Key="FgDim" Color="#9AA0AA"/>
+        <SolidColorBrush x:Key="Accent" Color="#4CA3FF"/>
+
+        <Style x:Key="TileButton" TargetType="Button">
+            <Setter Property="Width" Value="{DynamicResource TileW}"/>
+            <Setter Property="Height" Value="{DynamicResource TileH}"/>
+            <Setter Property="Margin" Value="3"/>
+            <Setter Property="Foreground" Value="{StaticResource Fg}"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Box" Background="{StaticResource Panel}" CornerRadius="8"
+                                BorderBrush="Transparent" BorderThickness="1" Padding="4">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Box" Property="Background" Value="{StaticResource PanelHover}"/>
+                                <Setter TargetName="Box" Property="BorderBrush" Value="{StaticResource Accent}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+            <Style.Triggers>
+                <!-- Ordner-Kachel: großes Glasfeld mit 2x2-Vorschau der Inhalte, Name darunter (wie Startmenü-Ordner). -->
+                <DataTrigger Binding="{Binding IsStack}" Value="True">
+                    <Setter Property="Width" Value="{DynamicResource StackW}"/>
+                    <Setter Property="Height" Value="{DynamicResource StackH}"/>
+                    <Setter Property="Template">
+                        <Setter.Value>
+                            <ControlTemplate TargetType="Button">
+                                <Grid Background="Transparent">
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="*"/>
+                                        <RowDefinition Height="Auto"/>
+                                    </Grid.RowDefinitions>
+                                    <Border x:Name="Box" Background="{StaticResource Glass}" CornerRadius="10"
+                                            BorderBrush="#22FFFFFF" BorderThickness="1" Padding="8" Margin="0,0,0,4">
+                                        <ItemsControl ItemsSource="{Binding PreviewTiles}" IsHitTestVisible="False">
+                                            <ItemsControl.ItemsPanel>
+                                                <ItemsPanelTemplate><UniformGrid Columns="2" Rows="2"/></ItemsPanelTemplate>
+                                            </ItemsControl.ItemsPanel>
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <Grid>
+                                                        <Image Source="{Binding Icon}" Width="{DynamicResource IconSize}"
+                                                               Height="{DynamicResource IconSize}"
+                                                               Visibility="{Binding HasIcon, Converter={StaticResource BoolToVis}}"/>
+                                                        <TextBlock Text="{Binding Glyph}" FontSize="{DynamicResource GlyphSize}"
+                                                                   HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                                   Foreground="{StaticResource Fg}"
+                                                                   Visibility="{Binding HasNoIcon, Converter={StaticResource BoolToVis}}"/>
+                                                    </Grid>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </Border>
+                                    <TextBlock Grid.Row="1" Text="{Binding Name}" TextAlignment="Center"
+                                               TextTrimming="CharacterEllipsis" Foreground="{StaticResource Fg}"
+                                               FontSize="{DynamicResource LabelSize}" Effect="{StaticResource TextShadow}"/>
+                                </Grid>
+                                <ControlTemplate.Triggers>
+                                    <Trigger Property="IsMouseOver" Value="True">
+                                        <Setter TargetName="Box" Property="Background" Value="{StaticResource GlassHover}"/>
+                                        <Setter TargetName="Box" Property="BorderBrush" Value="{StaticResource Accent}"/>
+                                    </Trigger>
+                                </ControlTemplate.Triggers>
+                            </ControlTemplate>
+                        </Setter.Value>
+                    </Setter>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+
+        <Style x:Key="FlatButton" TargetType="Button">
+            <Setter Property="Foreground" Value="{StaticResource Fg}"/>
+            <Setter Property="Padding" Value="10,4"/>
+            <Setter Property="Margin" Value="4,0"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Box" Background="{StaticResource Panel}" CornerRadius="6"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Box" Property="Background" Value="{StaticResource PanelHover}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Application.Resources>
+</Application>
