@@ -17,7 +17,8 @@ Windows-11-Startmenü. C# 13 / .NET 9 / WPF, nur Windows.
   „Automatisches Gruppieren erweitern“ (nur Kacheln der Gruppe „Allgemein“
   werden nach Typ einsortiert, andere Gruppen bleiben),
   „Gruppierung konfigurieren …“ (öffnet `gruppierung.json` im Datenordner:
-  Gruppen mit Dateiendungen in Anzeigereihenfolge, Namen für Ordner,
+  Gruppen mit Dateiendungen und optionalen Stichwörtern (Programme sind z. B. in
+  Browser, Office, Entwicklung, Spiele … aufgeteilt) in Anzeigereihenfolge, Namen für Ordner,
   Ordner-Kacheln, Web-Links und unbekannte Endungen; wird beim nächsten
   Gruppieren neu gelesen, fehlt die Datei, wird sie mit Standardwerten angelegt) und
   „Alles löschen“ (alle Gruppen und Kacheln, mit Rückfrage; vorher wird automatisch eine
