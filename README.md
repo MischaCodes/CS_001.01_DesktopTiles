@@ -54,6 +54,50 @@ vorübergehend über den Desktop und danach wieder nach hinten.
 - `tiles.json`: Gruppen und Kacheln (Ordner-Kacheln verschachtelt unter `Children`).
 - `settings.json`: Desktop-Modus, Kachelgröße, Überschrift, Fensterposition.
 
+## Installation
+
+**Voraussetzungen**
+
+- Windows 10 oder 11 (64 Bit). Die App ist eine WPF-Anwendung und läuft nur unter Windows.
+- Die **.NET-9-Desktop-Runtime** (`Microsoft.WindowsDesktop.App 9.x`) zum Ausführen. Prüfen mit
+  `dotnet --list-runtimes`. Fehlt sie, startet das Programm nicht. Download: dotnet.microsoft.com
+  („.NET 9 Desktop Runtime“, x64). Zum Selbstbauen braucht man statt der Runtime das **.NET-9-SDK**.
+
+**Schritte**
+
+1. Bauen: `dotnet publish src\DesktopTiles -c Release -o publish`
+2. Den Ordner `publish\` an einen festen Ort kopieren, zum Beispiel
+   `%LOCALAPPDATA%\Programs\DesktopTiles\`. Die App läuft auch direkt aus `publish\` im Projektordner, dann darf
+   der Ordner später nicht verschoben werden.
+3. `DesktopTiles.exe` starten. Beim ersten Start legt die App ihren Datenordner und die Dateien selbst an.
+4. Verknüpfung: Rechtsklick auf `DesktopTiles.exe` › „Weitere Optionen anzeigen“ › „Verknüpfung erstellen“, auf den Desktop
+   legen, dann Rechtsklick auf die Verknüpfung › „An Taskleiste anheften“ (und bei Bedarf „An Start anheften“).
+   Windows 11 erlaubt das Anheften nur über die Oberfläche, ein Programm kann es nicht selbst erledigen.
+5. Optional Autostart: `Win+R` › `shell:startup` öffnen und dort eine Verknüpfung auf `DesktopTiles.exe` ablegen.
+   DesktopTiles hat keine eigene Autostart-Einstellung. Im Desktop-Modus startet die App mit dem gespeicherten
+   Fensterplatz hinter allen Fenstern.
+
+**Datenordner**
+
+Die Daten liegen getrennt vom Programm unter `%MWG_DATASPACE%\C#_001.01_DesktopTiles\`. Ist die Umgebungsvariable
+`MWG_DATASPACE` nicht gesetzt, gilt `D:\Dataspace`. Existiert Laufwerk D: nicht, vorher `MWG_DATASPACE` auf einen
+vorhandenen Ordner setzen (Systemsteuerung › Umgebungsvariablen für dieses Konto), sonst kann die App nichts
+speichern. Beim Update bleibt der Datenordner unberührt, es genügt, den Programmordner zu ersetzen.
+
+**Aktualisieren**
+
+Laufende App beenden, neu bauen (`dotnet publish …`), den Programmordner ersetzen, App starten.
+Die Daten bleiben erhalten.
+
+**Deinstallieren**
+
+1. App beenden.
+2. Programmordner löschen und die Verknüpfungen (Desktop, Taskleiste, Autostart-Ordner) entfernen.
+3. Wer auch die Kacheln loswerden will: den Datenordner `C#_001.01_DesktopTiles` unter `MWG_DATASPACE` löschen.
+   Sonst bleiben `tiles.json` und `settings.json` für eine spätere Neuinstallation erhalten.
+4. Die App schreibt nichts in die Registrierung.
+
+
 ## Bauen und starten
     dotnet build src\DesktopTiles
     dotnet run --project src\DesktopTiles
@@ -64,6 +108,6 @@ Startet danach über `publish\DesktopTiles.exe`. Eine Verknüpfung auf dem Deskt
 kann an die Taskleiste angeheftet werden; das App-Symbol steckt in `app.ico`.
 
 ## Offen
-Tastenkürzel zum Aufklappen, Rollout/Installation, Tests.
+Tastenkürzel zum Aufklappen, Installationsprogramm, Tests.
 Kacheln, deren Ziel nicht mehr existiert (z. B. gelöschte Desktop-Verknüpfungen),
 zeigen nur ein Platzhalter-Symbol und lassen sich nicht starten.
