@@ -41,9 +41,14 @@
 
         <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
             <ItemsControl x:Name="GroupList">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
                     <DataTemplate>
-                        <StackPanel Margin="0,0,0,16" AllowDrop="True" Drop="Group_Drop" Background="Transparent">
+                        <Border Padding="0,0,16,16" VerticalAlignment="Top"
+                                MaxWidth="{Binding ViewportWidth, RelativeSource={RelativeSource AncestorType=ScrollViewer}}">
+                        <StackPanel AllowDrop="True" Drop="Group_Drop" Background="Transparent">
                             <DockPanel Margin="4,0,4,4">
                                 <TextBlock Text="{Binding Name}" FontSize="15" FontWeight="SemiBold" Cursor="SizeAll"
                                            PreviewMouseLeftButtonDown="GroupName_PreviewMouseDown"
@@ -100,6 +105,7 @@
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
                         </StackPanel>
+                        </Border>
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
