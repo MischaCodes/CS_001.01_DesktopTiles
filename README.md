@@ -63,7 +63,28 @@ vorübergehend über den Desktop und danach wieder nach hinten.
   `dotnet --list-runtimes`. Fehlt sie, startet das Programm nicht. Download: dotnet.microsoft.com
   („.NET 9 Desktop Runtime“, x64). Zum Selbstbauen braucht man statt der Runtime das **.NET-9-SDK**.
 
-**Schritte**
+**Mit Skript (empfohlen)**
+
+`install.ps1` im Projektordner erledigt Bauen, Kopieren und Verknüpfungen in einem Schritt, ohne Administratorrechte:
+
+```powershell
+.\install.ps1                                   # bauen, nach %LOCALAPPDATA%\Programs\DesktopTiles, Startmenü-Verknüpfung
+.\install.ps1 -DesktopShortcut -Autostart -Start  # zusätzlich Desktop-Verknüpfung, Autostart, Programmstart
+.\install.ps1 -Uninstall                         # entfernen (Daten bleiben), mit -RemoveData auch die Daten
+.\install.ps1 -WhatIf                            # nur anzeigen, was passieren würde
+```
+
+Weitere Schalter: `-InstallDir <Pfad>` (anderer Zielordner), `-NoBuild` (vorhandenen Ordner `publish` verwenden),
+`-NoStartMenu`. Das Skript prüft die .NET-9-Desktop-Runtime und das SDK und bricht mit einer Meldung ab, wenn
+etwas fehlt. Es beendet nur Instanzen, die aus dem Installationsordner laufen, löscht einen Zielordner nur, wenn
+er leer ist oder `DesktopTiles.exe` enthält, und entfernt nur Verknüpfungen, die auf diese Installation zeigen.
+`-Autostart` legt eine Verknüpfung im Autostart-Ordner an (DesktopTiles hat keine eigene Autostart-Einstellung).
+
+Bei „Skript wird nicht ausgeführt“: einmal `powershell -ExecutionPolicy Bypass -File .\install.ps1` aufrufen.
+
+**Von Hand**
+
+Die Schritte, die das Skript abnimmt:
 
 1. Bauen: `dotnet publish src\DesktopTiles -c Release -o publish`
 2. Den Ordner `publish\` an einen festen Ort kopieren, zum Beispiel
@@ -108,6 +129,6 @@ Startet danach über `publish\DesktopTiles.exe`. Eine Verknüpfung auf dem Deskt
 kann an die Taskleiste angeheftet werden; das App-Symbol steckt in `app.ico`.
 
 ## Offen
-Tastenkürzel zum Aufklappen, Installationsprogramm, Tests.
+Tastenkürzel zum Aufklappen, Tests.
 Kacheln, deren Ziel nicht mehr existiert (z. B. gelöschte Desktop-Verknüpfungen),
 zeigen nur ein Platzhalter-Symbol und lassen sich nicht starten.
