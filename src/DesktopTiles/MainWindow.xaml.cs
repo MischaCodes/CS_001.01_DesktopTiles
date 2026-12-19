@@ -410,9 +410,19 @@ public partial class MainWindow : Window
     {
         if (_path.Count > 0) return;
         _rules = Storage.LoadGrouping();
-        if (MessageBox.Show(this, "Alle Kacheln nach Dateityp neu gruppieren? Die bisherigen Gruppen entfallen.",
+        if (MessageBox.Show(this, "Alle Kacheln nach Dateityp neu gruppieren? Die bisherigen Gruppen entfallen, vorher wird eine Sicherung angelegt.",
                 Title, MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
         {
+            return;
+        }
+        try
+        {
+            Storage.Backup(_groups.Select(g => g.Group));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            MessageBox.Show(this, $"Die Sicherung ist fehlgeschlagen, es wurde nichts geändert:\n{ex.Message}",
+                Title, MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
         var tiles = _groups.SelectMany(g => g.Group.Tiles).ToList();

@@ -159,12 +159,14 @@ public class GroupingRules
     /// <summary>Gruppen in Anzeigereihenfolge; die erste Regel gewinnt, bei der Endung (und ggf. Stichwort) passt.</summary>
     public List<Rule> Gruppen { get; set; } =
     [
+        new() { Name = "Eigene Werkzeuge", Endungen = [".cmd", ".bat", ".ps1", ".py"], Stichwörter = ["\\MWG\\"] },
         new() { Name = "Browser", Endungen = Launchable, Stichwörter = ["chrome", "firefox", "edge", "opera", "brave", "vivaldi", "browser"] },
-        new() { Name = "Office", Endungen = Launchable, Stichwörter = ["word", "excel", "powerpoint", "outlook", "onenote", "access", "libreoffice", "openoffice", "office", "acrobat"] },
+        new() { Name = "Office", Endungen = Launchable, Stichwörter = ["word", "excel", "powerpoint", "outlook", "onenote", "access", "libreoffice", "openoffice", "office", "acrobat", "draw.io", "diagram"] },
         new() { Name = "Entwicklung", Endungen = Launchable, Stichwörter = ["visual studio", "devenv", "code", "git", "rider", "jetbrains", "android studio", "python", "node", "dotnet", "terminal", "powershell", "putty", "winscp", "sql", "docker"] },
         new() { Name = "Spiele", Endungen = Launchable, Stichwörter = ["steam", "epic games", "gog", "battle.net", "ubisoft", "origin", "game", "spiel"] },
-        new() { Name = "Multimedia", Endungen = Launchable, Stichwörter = ["vlc", "spotify", "obs", "audacity", "photoshop", "gimp", "premiere", "handbrake", "media player", "itunes", "irfanview", "paint"] },
+        new() { Name = "Multimedia", Endungen = Launchable, Stichwörter = ["vlc", "spotify", "obs", "audacity", "photoshop", "gimp", "premiere", "handbrake", "media player", "video", "itunes", "irfanview", "paint"] },
         new() { Name = "Kommunikation", Endungen = Launchable, Stichwörter = ["teams", "zoom", "skype", "discord", "slack", "whatsapp", "telegram", "thunderbird", "signal"] },
+        new() { Name = "Hardware und Elektronik", Endungen = Launchable, Stichwörter = ["raspberry", "fritzing", "arduino", "imager", "kicad", "balena", "flash", "vmware", "virtualbox"] },
         new() { Name = "System und Tools", Endungen = Launchable, Stichwörter = ["regedit", "task", "systemsteuerung", "control", "7-zip", "winrar", "notepad", "rechner", "calc", "explorer", "cleaner", "treiber", "defender", "einstellungen"] },
         new() { Name = "Programme", Endungen = [".exe", ".msi", ".appref-ms", ".appx", ".msix"] },
         new() { Name = "Verknüpfungen", Endungen = [".lnk"] },

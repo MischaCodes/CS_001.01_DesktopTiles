@@ -12,12 +12,12 @@ Windows-11-Startmenü. C# 13 / .NET 9 / WPF, nur Windows.
   (Klein, Mittel, Groß), „Überschrift ändern …“ (Standard: „Meine Programme“),
   „Auf Desktop“ / „Als Fenster“.
 - Ebenfalls im Kopfzeilen-Menü (nur auf oberster Ebene):
-  „Automatisches Gruppieren neu“ (alle Kacheln nach Dateityp neu einordnen;
+  „Automatisches Gruppieren neu“ (alle Kacheln nach Dateityp neu einordnen, mit Sicherung;
   bisherige Gruppen entfallen),
   „Automatisches Gruppieren erweitern“ (nur Kacheln der Gruppe „Allgemein“
   werden nach Typ einsortiert, andere Gruppen bleiben),
   „Gruppierung konfigurieren …“ (öffnet `gruppierung.json` im Datenordner:
-  Gruppen mit Dateiendungen und optionalen Stichwörtern (Programme sind z. B. in
+  Gruppen mit Dateiendungen und optionalen Stichwörtern (Programme sind z. B. in Eigene Werkzeuge,
   Browser, Office, Entwicklung, Spiele … aufgeteilt) in Anzeigereihenfolge, Namen für Ordner,
   Ordner-Kacheln, Web-Links und unbekannte Endungen; wird beim nächsten
   Gruppieren neu gelesen, fehlt die Datei, wird sie mit Standardwerten angelegt) und
