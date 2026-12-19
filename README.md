@@ -75,10 +75,24 @@ vorübergehend über den Desktop und danach wieder nach hinten.
 ```
 
 Weitere Schalter: `-InstallDir <Pfad>` (anderer Zielordner), `-NoBuild` (vorhandenen Ordner `publish` verwenden),
-`-NoStartMenu`. Das Skript prüft die .NET-9-Desktop-Runtime und das SDK und bricht mit einer Meldung ab, wenn
-etwas fehlt. Es beendet nur Instanzen, die aus dem Installationsordner laufen, löscht einen Zielordner nur, wenn
+`-NoStartMenu`, `-SelfContained`, `-NoAutoInstall`, `-DotnetInstallDir <Pfad>`. Das Skript prüft die .NET-9-Desktop-Runtime
+und das SDK (siehe unten). Es beendet nur Instanzen, die aus dem Installationsordner laufen, löscht einen Zielordner nur, wenn
 er leer ist oder `DesktopTiles.exe` enthält, und entfernt nur Verknüpfungen, die auf diese Installation zeigen.
 `-Autostart` legt eine Verknüpfung im Autostart-Ordner an (DesktopTiles hat keine eigene Autostart-Einstellung).
+
+**Fehlendes .NET wird automatisch installiert.** Fehlt die Desktop-Runtime (oder zum Bauen das SDK), versucht das
+Skript es selbst zu beschaffen:
+
+1. `winget install` (systemweit; Windows fragt dabei einmal nach Administratorrechten).
+2. Sonst das offizielle `dotnet-install.ps1` von Microsoft, nur für Ihr Konto und ohne Administratorrechte.
+   Das Skript setzt dann `DOTNET_ROOT` für Ihr Konto, **aber nur, wenn es sonst kein .NET auf dem PC gibt**
+   (sonst würden andere .NET-Programme ihre Runtimes nicht mehr finden). Startmenü-Verknüpfungen sehen die
+   neue Variable erst nach einer erneuten Windows-Anmeldung.
+3. Gibt es ein systemweites .NET ohne Desktop-Runtime und weder winget noch Administratorrechte, bricht das Skript
+   mit einer Erklärung ab. Dann hilft `-SelfContained`: Die Runtime wird in die App eingebaut (ca. 170 MB statt
+   2 MB), der PC braucht keine Runtime.
+
+`-NoAutoInstall` schaltet das Nachinstallieren ab, das Skript meldet dann nur, was fehlt.
 
 Bei „Skript wird nicht ausgeführt“: einmal `powershell -ExecutionPolicy Bypass -File .\install.ps1` aufrufen.
 
