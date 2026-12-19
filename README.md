@@ -11,6 +11,16 @@ Windows-11-Startmenü. C# 13 / .NET 9 / WPF, nur Windows.
 - Rechtsklick auf „Meine Programme“ (Kopfzeile): „+ Gruppe“, Kachelgröße
   (Klein, Mittel, Groß), „Überschrift ändern …“ (Standard: „Meine Programme“),
   „Auf Desktop“ / „Als Fenster“.
+- Ebenfalls im Kopfzeilen-Menü (nur auf oberster Ebene):
+  „Automatisches Gruppieren neu“ (alle Kacheln nach Dateityp neu einordnen:
+  Programme, Dokumente, Bilder, Audio und Video, Ordner, Ordner-Kacheln,
+  Web-Links, Sonstiges; bisherige Gruppen entfallen),
+  „Automatisches Gruppieren erweitern“ (nur Kacheln der Gruppe „Allgemein“
+  werden nach Typ einsortiert, andere Gruppen bleiben) und
+  „Alles löschen“ (alle Gruppen und Kacheln, mit Rückfrage; vorher wird automatisch eine
+  Sicherung `tiles_<Datum>_<Uhrzeit>.json` im Datenordner unter `Sicherung`
+  angelegt) und „Sicherung laden …“ (wählt eine Sicherungsdatei, der aktuelle
+  Stand wird davor selbst gesichert).
 - Dateien, Programme oder Ordner aus dem Explorer sowie Web-Links aus dem
   Browser auf eine Gruppe ziehen: Kachel anlegen.
 - Gruppen verschieben: Gruppennamen auf eine andere Gruppe ziehen, oder per

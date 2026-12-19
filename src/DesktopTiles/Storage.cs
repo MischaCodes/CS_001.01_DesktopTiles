@@ -54,6 +54,32 @@ public static class Storage
         File.Move(temp, path, overwrite: true);
     }
 
+    /// <summary>Legt eine Sicherung der Kacheln im Unterordner „Sicherung“ an und liefert ihren Pfad.</summary>
+    public static string Backup(IEnumerable<TileGroup> groups)
+    {
+        var folder = BackupFolder;
+        Directory.CreateDirectory(folder);
+        var file = Path.Combine(folder, $"tiles_{DateTime.Now:yyyyMMdd_HHmmss}.json");
+        File.WriteAllText(file, JsonSerializer.Serialize(groups, Options));
+        return file;
+    }
+
+    public static string BackupFolder => Path.Combine(Path.GetDirectoryName(DataFile)!, "Sicherung");
+
+    /// <summary>Liest eine Sicherung, ohne die Datei zu verändern; null bei ungültigem Inhalt.</summary>
+    public static List<TileGroup>? ReadBackup(string path)
+    {
+        try
+        {
+            var groups = JsonSerializer.Deserialize<List<TileGroup>>(File.ReadAllText(path), Options);
+            return groups is { Count: > 0 } ? groups : null;
+        }
+        catch (Exception ex) when (ex is JsonException or IOException)
+        {
+            return null;
+        }
+    }
+
     private static string SettingsFile => Path.Combine(Path.GetDirectoryName(DataFile)!, "settings.json");
 
     public static Settings LoadSettings()

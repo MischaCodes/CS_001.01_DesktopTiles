@@ -235,7 +235,13 @@ public partial class MainWindow : Window
     {
         GroupList.ItemsSource = _path.Count == 0 ? _groups : new[] { _path[^1].Content! };
         BackButton.Visibility = _path.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
-        MenuAddGroup.Visibility = _path.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        var top = _path.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        MenuAddGroup.Visibility = top;
+        MenuAutoSeparator.Visibility = top;
+        MenuAutoNew.Visibility = top;
+        MenuAutoExtend.Visibility = top;
+        MenuClearAll.Visibility = top;
+        MenuRestore.Visibility = top;
         HeadingText.Text = string.Join(" › ", _path.Select(t => t.Name).Prepend(_settings.Title));
     }
 
@@ -357,6 +363,172 @@ public partial class MainWindow : Window
             _groups.Add(new TileGroupView(new TileGroup { Name = "Allgemein" }));
         }
         Save();
+    }
+
+    // ---- Automatisch gruppieren, alles löschen ---------------------------
+
+    private const string DefaultGroup = "Allgemein";
+
+    private static readonly string[] ProgramExt = [".exe", ".lnk", ".bat", ".cmd", ".msi", ".ps1", ".appref-ms", ".url"];
+    private static readonly string[] ImageExt = [".png", ".jpg", ".jpeg", ".gif", ".bmp", ".svg", ".webp", ".ico", ".tif", ".tiff"];
+    private static readonly string[] MediaExt = [".mp3", ".wav", ".flac", ".mp4", ".mkv", ".avi", ".mov", ".wmv"];
+    private static readonly string[] DocExt = [".txt", ".pdf", ".doc", ".docx", ".xls", ".xlsx", ".ppt", ".pptx", ".odt", ".ods", ".csv", ".md", ".rtf"];
+
+    /// <summary>Name der Gruppe, in die eine Kachel nach ihrem Dateityp gehört.</summary>
+    private static string TypeGroupName(Tile tile)
+    {
+        if (tile.Kind == TileKind.Stack) return "Ordner-Kacheln";
+        if (tile.Kind == TileKind.Folder) return "Ordner";
+        if (tile.Kind == TileKind.Url) return "Web-Links";
+        var ext = Path.GetExtension(tile.Target).ToLowerInvariant();
+        if (ProgramExt.Contains(ext)) return "Programme";
+        if (DocExt.Contains(ext)) return "Dokumente";
+        if (ImageExt.Contains(ext)) return "Bilder";
+        if (MediaExt.Contains(ext)) return "Audio und Video";
+        return "Sonstiges";
+    }
+
+    private static readonly string[] TypeOrder =
+        ["Programme", "Dokumente", "Bilder", "Audio und Video", "Ordner", "Ordner-Kacheln", "Web-Links", "Sonstiges"];
+
+    private void RebuildViews(List<TileGroup> groups)
+    {
+        if (groups.Count == 0)
+        {
+            groups.Add(new TileGroup { Name = DefaultGroup });
+        }
+        _path.Clear();
+        _groups.Clear();
+        foreach (var group in groups)
+        {
+            var view = new TileGroupView(group);
+            foreach (var tile in group.Tiles)
+            {
+                view.Tiles.Add(new TileView(tile, view));
+            }
+            _groups.Add(view);
+        }
+        ShowCurrent();
+        Save();
+    }
+
+    /// <summary>Neu: alle Kacheln der obersten Ebene werden nach Typ neu eingeordnet, die bisherigen Gruppen entfallen.</summary>
+    private void AutoGroupNew_Click(object sender, RoutedEventArgs e)
+    {
+        if (_path.Count > 0) return;
+        if (MessageBox.Show(this, "Alle Kacheln nach Dateityp neu gruppieren? Die bisherigen Gruppen entfallen.",
+                Title, MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
+        {
+            return;
+        }
+        var tiles = _groups.SelectMany(g => g.Group.Tiles).ToList();
+        var result = new List<TileGroup>();
+        foreach (var name in TypeOrder)
+        {
+            var members = tiles.Where(t => TypeGroupName(t) == name).ToList();
+            if (members.Count > 0)
+            {
+                result.Add(new TileGroup { Name = name, Tiles = members });
+            }
+        }
+        RebuildViews(result);
+    }
+
+    /// <summary>Erweitern: nur Kacheln der Gruppe „Allgemein“ werden nach Typ einsortiert, andere Gruppen bleiben.</summary>
+    private void AutoGroupExtend_Click(object sender, RoutedEventArgs e)
+    {
+        if (_path.Count > 0) return;
+        var groups = _groups.Select(g => g.Group).ToList();
+        var pool = groups.Where(g => g.Name == DefaultGroup).ToList();
+        var tiles = pool.SelectMany(g => g.Tiles).ToList();
+        if (tiles.Count == 0)
+        {
+            MessageBox.Show(this, $"In der Gruppe „{DefaultGroup}“ liegen keine Kacheln zum Einsortieren.",
+                Title, MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+        foreach (var g in pool)
+        {
+            g.Tiles = [];
+        }
+        foreach (var name in TypeOrder)
+        {
+            var members = tiles.Where(t => TypeGroupName(t) == name).ToList();
+            if (members.Count == 0) continue;
+            var target = groups.FirstOrDefault(g => g.Name == name);
+            if (target is null)
+            {
+                target = new TileGroup { Name = name };
+                groups.Add(target);
+            }
+            target.Tiles.AddRange(members);
+        }
+        groups.RemoveAll(g => g.Name == DefaultGroup && g.Tiles.Count == 0);
+        RebuildViews(groups);
+    }
+
+    private void ClearAll_Click(object sender, RoutedEventArgs e)
+    {
+        if (_path.Count > 0) return;
+        var count = _groups.Sum(g => g.Group.Tiles.Count);
+        if (MessageBox.Show(this, $"Wirklich alle {_groups.Count} Gruppe(n) mit {count} Kachel(n) löschen?",
+                Title, MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes)
+        {
+            return;
+        }
+        string backup;
+        try
+        {
+            backup = Storage.Backup(_groups.Select(g => g.Group));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            MessageBox.Show(this, $"Die Sicherung ist fehlgeschlagen, es wurde nichts gelöscht:\n{ex.Message}",
+                Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+        RebuildViews([]);
+        MessageBox.Show(this, $"Alles gelöscht. Sicherung:\n{backup}", Title,
+            MessageBoxButton.OK, MessageBoxImage.Information);
+    }
+
+    /// <summary>Lädt eine Sicherung; der aktuelle Stand wird vorher selbst gesichert.</summary>
+    private void Restore_Click(object sender, RoutedEventArgs e)
+    {
+        if (_path.Count > 0) return;
+        var dialog = new OpenFileDialog
+        {
+            Title = "Sicherung laden",
+            Filter = "Sicherungen (*.json)|*.json",
+            InitialDirectory = Directory.Exists(Storage.BackupFolder) ? Storage.BackupFolder : "",
+        };
+        if (dialog.ShowDialog(this) != true) return;
+        var groups = Storage.ReadBackup(dialog.FileName);
+        if (groups is null)
+        {
+            MessageBox.Show(this, "Die Datei ist keine gültige Sicherung.", Title,
+                MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+        if (MessageBox.Show(this, $"Sicherung mit {groups.Count} Gruppe(n) laden? Der aktuelle Stand wird vorher gesichert.",
+                Title, MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
+        {
+            return;
+        }
+        try
+        {
+            if (_groups.Sum(g => g.Group.Tiles.Count) > 0)
+            {
+                Storage.Backup(_groups.Select(g => g.Group));
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            MessageBox.Show(this, $"Die Sicherung des aktuellen Stands ist fehlgeschlagen, es wurde nichts geladen:\n{ex.Message}",
+                Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+        RebuildViews(groups);
     }
 
     // ---- Kacheln --------------------------------------------------------
