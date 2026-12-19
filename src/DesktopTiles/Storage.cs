@@ -80,6 +80,26 @@ public static class Storage
         }
     }
 
+    public static string GroupingFile => Path.Combine(Path.GetDirectoryName(DataFile)!, "gruppierung.json");
+
+    /// <summary>Liest die Gruppierregeln; fehlt die Datei, wird sie mit den Standardwerten angelegt.</summary>
+    public static GroupingRules LoadGrouping()
+    {
+        try
+        {
+            if (!File.Exists(GroupingFile))
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(GroupingFile)!);
+                File.WriteAllText(GroupingFile, JsonSerializer.Serialize(new GroupingRules(), Options));
+            }
+            return JsonSerializer.Deserialize<GroupingRules>(File.ReadAllText(GroupingFile), Options) ?? new();
+        }
+        catch (Exception ex) when (ex is JsonException or IOException)
+        {
+            return new(); // defekte Datei: Standardwerte, Datei bleibt zur Korrektur erhalten
+        }
+    }
+
     private static string SettingsFile => Path.Combine(Path.GetDirectoryName(DataFile)!, "settings.json");
 
     public static Settings LoadSettings()
@@ -120,4 +140,75 @@ public class Settings
     public double? Top { get; set; }
     public double? Width { get; set; }
     public double? Height { get; set; }
+}
+
+/// <summary>Regeln des automatischen Gruppierens (gruppierung.json).</summary>
+public class GroupingRules
+{
+    public class Rule
+    {
+        public string Name { get; set; } = "";
+        public List<string> Endungen { get; set; } = [];
+    }
+
+    /// <summary>Gruppen in Anzeigereihenfolge; die erste passende Endung gewinnt.</summary>
+    public List<Rule> Gruppen { get; set; } =
+    [
+        new() { Name = "Programme", Endungen = [".exe", ".msi", ".appref-ms", ".appx", ".msix"] },
+        new() { Name = "Verknüpfungen", Endungen = [".lnk"] },
+        new() { Name = "Skripte", Endungen = [".bat", ".cmd", ".ps1", ".vbs", ".py", ".js", ".sh"] },
+        new() { Name = "Textdokumente", Endungen = [".txt", ".doc", ".docx", ".odt", ".rtf", ".md", ".log"] },
+        new() { Name = "PDF", Endungen = [".pdf"] },
+        new() { Name = "Tabellen", Endungen = [".xls", ".xlsx", ".ods", ".csv"] },
+        new() { Name = "Präsentationen", Endungen = [".ppt", ".pptx", ".odp"] },
+        new() { Name = "Bilder", Endungen = [".png", ".jpg", ".jpeg", ".gif", ".bmp", ".webp", ".ico", ".tif", ".tiff"] },
+        new() { Name = "Grafiken", Endungen = [".svg", ".psd", ".ai", ".xcf", ".dwg", ".dxf"] },
+        new() { Name = "Audio", Endungen = [".mp3", ".wav", ".flac", ".ogg", ".m4a", ".aac"] },
+        new() { Name = "Video", Endungen = [".mp4", ".mkv", ".avi", ".mov", ".wmv", ".webm"] },
+        new() { Name = "Archive", Endungen = [".zip", ".7z", ".rar", ".tar", ".gz", ".iso"] },
+        new() { Name = "Webseiten", Endungen = [".url", ".html", ".htm"] },
+        new() { Name = "Quellcode und Projekte", Endungen = [".cs", ".sln", ".csproj", ".cpp", ".h", ".java", ".json", ".xml", ".yml", ".yaml"] },
+    ];
+
+    /// <summary>Gruppennamen für Ordner, Ordner-Kacheln und Web-Links (leer = Gruppe nicht verwenden: dann „Sonstiges“).</summary>
+    public string Ordner { get; set; } = "Ordner";
+    public string OrdnerKacheln { get; set; } = "Ordner-Kacheln";
+    public string WebLinks { get; set; } = "Web-Links";
+
+    /// <summary>Unbekannte Endung; {0} wird durch die Endung ersetzt. Ohne {0} landen alle in einer Gruppe.</summary>
+    public string UnbekannteEndung { get; set; } = "Sonstige ({0})";
+    public string OhneEndung { get; set; } = "Sonstiges";
+
+    public string GroupFor(Tile tile)
+    {
+        var name = tile.Kind switch
+        {
+            TileKind.Stack => OrdnerKacheln,
+            TileKind.Folder => Ordner,
+            TileKind.Url => WebLinks,
+            _ => null,
+        };
+        if (tile.Kind is TileKind.Stack or TileKind.Folder or TileKind.Url)
+        {
+            return string.IsNullOrWhiteSpace(name) ? OhneEndung : name;
+        }
+        var ext = Path.GetExtension(tile.Target).ToLowerInvariant();
+        foreach (var rule in Gruppen)
+        {
+            if (rule.Endungen.Any(x => string.Equals(x.StartsWith('.') ? x : "." + x, ext, StringComparison.OrdinalIgnoreCase)))
+            {
+                return rule.Name;
+            }
+        }
+        return ext.Length > 1 ? string.Format(UnbekannteEndung, ext) : OhneEndung;
+    }
+
+    /// <summary>Sortierschlüssel: Regeln in Dateireihenfolge, dann Ordner, Ordner-Kacheln, Web-Links, Rest.</summary>
+    public int Rank(string name)
+    {
+        var index = Gruppen.FindIndex(r => r.Name == name);
+        if (index >= 0) return index;
+        index = Array.IndexOf([Ordner, OrdnerKacheln, WebLinks], name);
+        return index >= 0 ? Gruppen.Count + index : Gruppen.Count + 3;
+    }
 }

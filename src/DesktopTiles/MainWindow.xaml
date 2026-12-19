@@ -23,6 +23,7 @@
                     <Separator x:Name="MenuAutoSeparator"/>
                     <MenuItem x:Name="MenuAutoNew" Header="Automatisches Gruppieren neu" Click="AutoGroupNew_Click"/>
                     <MenuItem x:Name="MenuAutoExtend" Header="Automatisches Gruppieren erweitern" Click="AutoGroupExtend_Click"/>
+                    <MenuItem x:Name="MenuGrouping" Header="Gruppierung konfigurieren …" Click="EditGrouping_Click"/>
                     <MenuItem x:Name="MenuClearAll" Header="Alles löschen" Click="ClearAll_Click"/>
                     <MenuItem x:Name="MenuRestore" Header="Sicherung laden …" Click="Restore_Click"/>
                     <Separator/>

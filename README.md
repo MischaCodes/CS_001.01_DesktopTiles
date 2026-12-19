@@ -12,11 +12,14 @@ Windows-11-Startmenü. C# 13 / .NET 9 / WPF, nur Windows.
   (Klein, Mittel, Groß), „Überschrift ändern …“ (Standard: „Meine Programme“),
   „Auf Desktop“ / „Als Fenster“.
 - Ebenfalls im Kopfzeilen-Menü (nur auf oberster Ebene):
-  „Automatisches Gruppieren neu“ (alle Kacheln nach Dateityp neu einordnen:
-  Programme, Dokumente, Bilder, Audio und Video, Ordner, Ordner-Kacheln,
-  Web-Links, Sonstiges; bisherige Gruppen entfallen),
+  „Automatisches Gruppieren neu“ (alle Kacheln nach Dateityp neu einordnen;
+  bisherige Gruppen entfallen),
   „Automatisches Gruppieren erweitern“ (nur Kacheln der Gruppe „Allgemein“
-  werden nach Typ einsortiert, andere Gruppen bleiben) und
+  werden nach Typ einsortiert, andere Gruppen bleiben),
+  „Gruppierung konfigurieren …“ (öffnet `gruppierung.json` im Datenordner:
+  Gruppen mit Dateiendungen in Anzeigereihenfolge, Namen für Ordner,
+  Ordner-Kacheln, Web-Links und unbekannte Endungen; wird beim nächsten
+  Gruppieren neu gelesen, fehlt die Datei, wird sie mit Standardwerten angelegt) und
   „Alles löschen“ (alle Gruppen und Kacheln, mit Rückfrage; vorher wird automatisch eine
   Sicherung `tiles_<Datum>_<Uhrzeit>.json` im Datenordner unter `Sicherung`
   angelegt) und „Sicherung laden …“ (wählt eine Sicherungsdatei, der aktuelle

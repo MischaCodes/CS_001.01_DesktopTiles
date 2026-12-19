@@ -240,6 +240,7 @@ public partial class MainWindow : Window
         MenuAutoSeparator.Visibility = top;
         MenuAutoNew.Visibility = top;
         MenuAutoExtend.Visibility = top;
+        MenuGrouping.Visibility = top;
         MenuClearAll.Visibility = top;
         MenuRestore.Visibility = top;
         HeadingText.Text = string.Join(" › ", _path.Select(t => t.Name).Prepend(_settings.Title));
@@ -369,27 +370,19 @@ public partial class MainWindow : Window
 
     private const string DefaultGroup = "Allgemein";
 
-    private static readonly string[] ProgramExt = [".exe", ".lnk", ".bat", ".cmd", ".msi", ".ps1", ".appref-ms", ".url"];
-    private static readonly string[] ImageExt = [".png", ".jpg", ".jpeg", ".gif", ".bmp", ".svg", ".webp", ".ico", ".tif", ".tiff"];
-    private static readonly string[] MediaExt = [".mp3", ".wav", ".flac", ".mp4", ".mkv", ".avi", ".mov", ".wmv"];
-    private static readonly string[] DocExt = [".txt", ".pdf", ".doc", ".docx", ".xls", ".xlsx", ".ppt", ".pptx", ".odt", ".ods", ".csv", ".md", ".rtf"];
+    // Die Regeln stehen in gruppierung.json (Datenordner) und werden bei jedem Gruppieren neu gelesen.
+    private GroupingRules _rules = new();
 
-    /// <summary>Name der Gruppe, in die eine Kachel nach ihrem Dateityp gehört.</summary>
-    private static string TypeGroupName(Tile tile)
+    private string TypeGroupName(Tile tile) => _rules.GroupFor(tile);
+
+    private IEnumerable<string> GroupNamesFor(IEnumerable<Tile> tiles) =>
+        tiles.Select(TypeGroupName).Distinct().OrderBy(_rules.Rank).ThenBy(n => n, StringComparer.CurrentCultureIgnoreCase);
+
+    private void EditGrouping_Click(object sender, RoutedEventArgs e)
     {
-        if (tile.Kind == TileKind.Stack) return "Ordner-Kacheln";
-        if (tile.Kind == TileKind.Folder) return "Ordner";
-        if (tile.Kind == TileKind.Url) return "Web-Links";
-        var ext = Path.GetExtension(tile.Target).ToLowerInvariant();
-        if (ProgramExt.Contains(ext)) return "Programme";
-        if (DocExt.Contains(ext)) return "Dokumente";
-        if (ImageExt.Contains(ext)) return "Bilder";
-        if (MediaExt.Contains(ext)) return "Audio und Video";
-        return "Sonstiges";
+        Storage.LoadGrouping(); // legt die Datei mit den Standardwerten an, falls sie fehlt
+        Process.Start(new ProcessStartInfo(Storage.GroupingFile) { UseShellExecute = true });
     }
-
-    private static readonly string[] TypeOrder =
-        ["Programme", "Dokumente", "Bilder", "Audio und Video", "Ordner", "Ordner-Kacheln", "Web-Links", "Sonstiges"];
 
     private void RebuildViews(List<TileGroup> groups)
     {
@@ -416,6 +409,7 @@ public partial class MainWindow : Window
     private void AutoGroupNew_Click(object sender, RoutedEventArgs e)
     {
         if (_path.Count > 0) return;
+        _rules = Storage.LoadGrouping();
         if (MessageBox.Show(this, "Alle Kacheln nach Dateityp neu gruppieren? Die bisherigen Gruppen entfallen.",
                 Title, MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
         {
@@ -423,7 +417,7 @@ public partial class MainWindow : Window
         }
         var tiles = _groups.SelectMany(g => g.Group.Tiles).ToList();
         var result = new List<TileGroup>();
-        foreach (var name in TypeOrder)
+        foreach (var name in GroupNamesFor(tiles))
         {
             var members = tiles.Where(t => TypeGroupName(t) == name).ToList();
             if (members.Count > 0)
@@ -438,6 +432,7 @@ public partial class MainWindow : Window
     private void AutoGroupExtend_Click(object sender, RoutedEventArgs e)
     {
         if (_path.Count > 0) return;
+        _rules = Storage.LoadGrouping();
         var groups = _groups.Select(g => g.Group).ToList();
         var pool = groups.Where(g => g.Name == DefaultGroup).ToList();
         var tiles = pool.SelectMany(g => g.Tiles).ToList();
@@ -451,7 +446,7 @@ public partial class MainWindow : Window
         {
             g.Tiles = [];
         }
-        foreach (var name in TypeOrder)
+        foreach (var name in GroupNamesFor(tiles))
         {
             var members = tiles.Where(t => TypeGroupName(t) == name).ToList();
             if (members.Count == 0) continue;
