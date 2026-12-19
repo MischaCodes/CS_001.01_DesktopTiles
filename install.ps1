@@ -12,7 +12,7 @@
     Installieren: baut die Release-Version (dotnet publish), kopiert sie nach
     %LOCALAPPDATA%\Programs\DesktopTiles, legt eine Startmenue-Verknuepfung an und startet auf Wunsch.
     Deinstallieren (-Uninstall): beendet das Programm und entfernt Programmordner, Verknuepfungen
-    und Autostart. Die Daten (C#_001.01_DesktopTiles) bleiben erhalten, ausser mit -RemoveData.
+    und Autostart. Die Daten (CS_001.01_DesktopTiles) bleiben erhalten, ausser mit -RemoveData.
     Mit -WhatIf wird nur angezeigt, was passieren wuerde.
 
 .EXAMPLE
@@ -47,7 +47,7 @@ $ErrorActionPreference = 'Stop'
 $App      = 'DesktopTiles'
 $Exe      = 'DesktopTiles.exe'
 $Project  = 'src\DesktopTiles\DesktopTiles.csproj'
-$DataName = 'C#_001.01_DesktopTiles'
+$DataName = 'CS_001.01_DesktopTiles'
 $Root     = $PSScriptRoot
 $InstallDir = [IO.Path]::GetFullPath($InstallDir)
 

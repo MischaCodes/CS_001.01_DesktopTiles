@@ -6,7 +6,7 @@ namespace DesktopTiles;
 /// <summary>Speichert die Kacheln als JSON im Datenordner (MWG_DATASPACE).</summary>
 public static class Storage
 {
-    private const string ProjectName = "C#_001.01_DesktopTiles";
+    private const string ProjectName = "CS_001.01_DesktopTiles";
     private static readonly JsonSerializerOptions Options = new()
     {
         WriteIndented = true,

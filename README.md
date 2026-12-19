@@ -1,4 +1,4 @@
-# C#_001.01_DesktopTiles
+# CS_001.01_DesktopTiles
 
 Kachelfenster für Programme, Ordner, Dateien und Web-Links, gruppiert wie im
 Windows-11-Startmenü. C# 13 / .NET 9 / WPF, nur Windows.
@@ -64,7 +64,7 @@ Nach Win+D (Desktop anzeigen) bleibt das Fenster sichtbar: Es legt sich dafür
 vorübergehend über den Desktop und danach wieder nach hinten.
 
 ## Daten
-`%MWG_DATASPACE%\C#_001.01_DesktopTiles\` (Standard `D:\Dataspace`):
+`%MWG_DATASPACE%\CS_001.01_DesktopTiles\` (Standard `D:\Dataspace`):
 - `tiles.json`: Gruppen und Kacheln (Ordner-Kacheln verschachtelt unter `Children`).
 - `settings.json`: Desktop-Modus, Kachelgröße, Überschrift, Fensterposition.
 
@@ -128,7 +128,7 @@ Die Schritte, die das Skript abnimmt:
 
 **Datenordner**
 
-Die Daten liegen getrennt vom Programm unter `%MWG_DATASPACE%\C#_001.01_DesktopTiles\`. Ist die Umgebungsvariable
+Die Daten liegen getrennt vom Programm unter `%MWG_DATASPACE%\CS_001.01_DesktopTiles\`. Ist die Umgebungsvariable
 `MWG_DATASPACE` nicht gesetzt, gilt `D:\Dataspace`. Existiert Laufwerk D: nicht, vorher `MWG_DATASPACE` auf einen
 vorhandenen Ordner setzen (Systemsteuerung › Umgebungsvariablen für dieses Konto), sonst kann die App nichts
 speichern. Beim Update bleibt der Datenordner unberührt, es genügt, den Programmordner zu ersetzen.
@@ -142,7 +142,7 @@ Die Daten bleiben erhalten.
 
 1. App beenden.
 2. Programmordner löschen und die Verknüpfungen (Desktop, Taskleiste, Autostart-Ordner) entfernen.
-3. Wer auch die Kacheln loswerden will: den Datenordner `C#_001.01_DesktopTiles` unter `MWG_DATASPACE` löschen.
+3. Wer auch die Kacheln loswerden will: den Datenordner `CS_001.01_DesktopTiles` unter `MWG_DATASPACE` löschen.
    Sonst bleiben `tiles.json` und `settings.json` für eine spätere Neuinstallation erhalten.
 4. Die App schreibt nichts in die Registrierung.
 
