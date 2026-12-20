@@ -160,7 +160,17 @@ Die Daten bleiben erhalten.
 ## Release
     dotnet publish src\DesktopTiles -c Release -o publish
 Startet danach über `publish\DesktopTiles.exe`. Eine Verknüpfung auf dem Desktop
-kann an die Taskleiste angeheftet werden; das App-Symbol steckt in `app.ico`.
+kann an die Taskleiste angeheftet werden.
+
+## Symbol
+Das Programmsymbol (vier bunte Kacheln) steckt in `src\DesktopTiles\app.ico` mit den Größen 16 bis 256 Pixel. Es ist zweifach
+eingebunden: als Symbol der EXE-Datei (`ApplicationIcon`, für Explorer, Startmenü und Verknüpfungen) und als eingebettete Ressource, die
+jedes Fenster als Fenster- und Taskleistensymbol setzt (`Icon="/DesktopTiles;component/app.ico"`). Die Verknüpfungen, die
+`install.ps1` anlegt, tragen das Symbol ausdrücklich ein, damit Windows nicht ein altes aus seinem Symbolcache zeigt. Zeigt die
+Taskleiste trotzdem ein altes Symbol, hilft es, die angeheftete Verknüpfung zu lösen und neu anzuheften.
+
+## Quelltext
+GitHub: `MischaCodes/CS_001.01_DesktopTiles` (Zweig `main`).
 
 ## Offen
 Tastenkürzel zum Aufklappen, Tests.
