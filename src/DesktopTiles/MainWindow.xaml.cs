@@ -1,3 +1,7 @@
+// Hauptfenster von DesktopTiles. Es zeigt Gruppen mit Kacheln, startet Programme, Dateien, Ordner und Web-Links
+// und kann als Fenster oder fest auf dem Desktop (hinter allen anderen Fenstern) laufen.
+// Aufbau der Datei: Desktop-Modus · Ordner-Kacheln (Navigation) · Starten · Gruppen · Automatisch gruppieren ·
+// Kacheln · Drag & Drop.
 using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.IO;
@@ -12,8 +16,13 @@ namespace DesktopTiles;
 /// <summary>Hauptfenster: Gruppen mit Kacheln für Programme, Ordner, Dateien und Web-Links.</summary>
 public partial class MainWindow : Window
 {
+    // Die angezeigten Gruppen auf der obersten Ebene. Änderungen an der Liste erscheinen sofort in der Oberfläche.
     private readonly ObservableCollection<TileGroupView> _groups = [];
 
+    /// <summary>
+    /// Lädt Einstellungen und Kacheln und baut die Anzeige auf. Im Desktop-Modus wird das Fenster vor dem
+    /// Anzeigen durchsichtig und rahmenlos gemacht, denn das lässt sich danach nicht mehr ändern.
+    /// </summary>
     public MainWindow()
     {
         InitializeComponent();
@@ -21,6 +30,7 @@ public partial class MainWindow : Window
         if (_settings.DesktopMode)
         {
             // Muss vor dem Anzeigen geschehen: durchsichtiges, rahmenloses Fenster direkt auf dem Desktop.
+            // (Nur ein fast durchsichtiger Hintergrund – Alpha 1 – fängt Mausklicks ab; ein völlig durchsichtiger würde sie durchlassen.)
             AllowsTransparency = true;
             WindowStyle = WindowStyle.None;
             Background = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromArgb(1, 0, 0, 0));
@@ -37,23 +47,30 @@ public partial class MainWindow : Window
             _groups.Add(view);
         }
         GroupList.ItemsSource = _groups;
+        // Verliert das Fenster den Fokus, geht es im Desktop-Modus wieder hinter alle anderen Fenster.
         Deactivated += (_, _) => SendToBottom();
         ApplyTileSize();
+        // Der Desktop-Modus braucht das Fenster-Handle, das erst nach SourceInitialized existiert.
         SourceInitialized += (_, _) => ApplyDesktopMode(_settings.DesktopMode);
         ContentRendered += (_, _) => SendToBottom();
     }
 
     // ---- Desktop-Modus --------------------------------------------------
 
+    // Konstanten der Windows-Funktion SetWindowPos: Zielposition in der Fensterreihenfolge (ganz unten, immer oben,
+    // nicht mehr immer oben) und Schalter (Größe/Position nicht ändern, nicht aktivieren).
     private static readonly IntPtr HwndBottom = new(1), HwndTopmost = new(-1), HwndNoTopmost = new(-2);
     private const uint SwpNoSize = 0x1, SwpNoMove = 0x2, SwpNoActivate = 0x10;
 
+    // FindWindow: sucht ein Fenster nach Klassenname (hier das Desktop-Fenster „Progman“).
     [DllImport("user32.dll", CharSet = CharSet.Unicode)]
     private static extern IntPtr FindWindow(string cls, string? title);
 
+    // SetWindowPos: ändert Position in der Fensterreihenfolge (Z-Reihenfolge) und Größe.
     [DllImport("user32.dll")]
     private static extern bool SetWindowPos(IntPtr hWnd, IntPtr after, int x, int y, int cx, int cy, uint flags);
 
+    // GetWindow: liefert das Nachbarfenster in der Z-Reihenfolge (GwHwndPrev = das darüberliegende).
     [DllImport("user32.dll")]
     private static extern IntPtr GetWindow(IntPtr hWnd, uint cmd);
 
@@ -63,12 +80,14 @@ public partial class MainWindow : Window
     /// Win+D bringt das Desktop-Fenster (Progman) nach vorn und damit vor unser Fenster. Ein Zeitgeber legt
     /// uns deshalb regelmäßig wieder direkt über den Desktop, solange wir nicht gerade benutzt werden.
     /// </summary>
+    // Zeitgeber alle 300 ms; „topmost“ merkt sich, ob wir gerade bewusst über allem liegen.
     private void StartDesktopWatch()
     {
         var topmost = false;
         var timer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(300) };
         timer.Tick += (_, _) =>
         {
+            // Nichts tun, solange wir benutzt werden, das Fenster noch nicht existiert oder es kein Desktop-Fenster gibt.
             var handle = new WindowInteropHelper(this).Handle;
             var desktop = FindWindow("Progman", null);
             if (IsActive || handle == IntPtr.Zero || desktop == IntPtr.Zero)
@@ -76,11 +95,13 @@ public partial class MainWindow : Window
                 return;
             }
             // Desktop im Vordergrund (nach Win+D) = Desktop-Fenster liegt über uns und ist aktiv.
+            // Klassenname des Vordergrundfensters: „Progman“ oder „WorkerW“ bedeutet, dass der Desktop selbst aktiv ist.
             var cls = new System.Text.StringBuilder(64);
             _ = GetClassName(GetForegroundWindow(), cls, cls.Capacity);
             var desktopActive = cls.ToString() is "Progman" or "WorkerW";
             if (!topmost)
             {
+                // Prüfen, ob das Desktop-Fenster über uns liegt, indem wir in der Z-Reihenfolge nach oben wandern.
                 var covered = false;
                 for (var h = GetWindow(handle, GwHwndPrev); h != IntPtr.Zero; h = GetWindow(h, GwHwndPrev))
                 {
@@ -92,12 +113,14 @@ public partial class MainWindow : Window
                 }
                 if (covered && desktopActive)
                 {
+                    // Desktop wurde nach vorn geholt (Win+D): vorübergehend ganz nach oben, damit die Kacheln sichtbar bleiben.
                     SetWindowPos(handle, HwndTopmost, 0, 0, 0, 0, SwpNoSize | SwpNoMove | SwpNoActivate);
                     topmost = true;
                 }
             }
             else if (!desktopActive)
             {
+                // Der Desktop ist nicht mehr im Vordergrund: Sonderstellung aufheben und wieder hinter die Fenster legen.
                 SetWindowPos(handle, HwndNoTopmost, 0, 0, 0, 0, SwpNoSize | SwpNoMove | SwpNoActivate);
                 topmost = false;
                 SendToBottom();
@@ -106,15 +129,18 @@ public partial class MainWindow : Window
         timer.Start();
     }
 
+    // GetForegroundWindow / GetClassName: Das aktive Fenster und dessen Klassenname.
     [DllImport("user32.dll")]
     private static extern IntPtr GetForegroundWindow();
 
     [DllImport("user32.dll", CharSet = CharSet.Unicode)]
     private static extern int GetClassName(IntPtr hWnd, System.Text.StringBuilder text, int count);
 
+    // Läuft das Fenster im Desktop-Modus? Und die geladenen Einstellungen.
     private bool _desktopMode;
     private readonly Settings _settings;
 
+    // Die drei Kachelgrößen (Wert „TileSize“ in den Einstellungen = Index in dieser Liste).
     // Breite, Höhe, Symbol, Glyphe, Schrift, max. Texthöhe
     private static readonly (string Name, double W, double H, double Icon, double Glyph, double Font, double Label)[] Sizes =
     [
@@ -123,8 +149,10 @@ public partial class MainWindow : Window
         ("Groß", 108, 96, 40, 32, 12, 34),
     ];
 
+    /// <summary>Überträgt die gewählte Kachelgröße als Ressourcen in die Oberfläche und setzt die Häkchen im Menü.</summary>
     private void ApplyTileSize()
     {
+        // Index absichern, falls in den Einstellungen ein ungültiger Wert steht.
         var s = Sizes[Math.Clamp(_settings.TileSize, 0, Sizes.Length - 1)];
         var r = Application.Current.Resources;
         r["TileW"] = s.W;
@@ -133,6 +161,7 @@ public partial class MainWindow : Window
         r["GlyphSize"] = s.Glyph;
         r["LabelSize"] = s.Font;
         r["LabelMaxH"] = s.Label;
+        // Ordner-Kacheln sind größer, damit die 2x2-Vorschau Platz hat.
         r["StackW"] = s.W * 1.5;
         r["StackH"] = s.H * 1.7;
         foreach (var item in new[] { SizeSmall, SizeMedium, SizeLarge })
@@ -141,6 +170,7 @@ public partial class MainWindow : Window
         }
     }
 
+    /// <summary>Menü „Kachelgröße“: Größe merken, anwenden und speichern. Die Größe steht im Tag des Menüeintrags.</summary>
     private void SizeItem_Click(object sender, RoutedEventArgs e)
     {
         _settings.TileSize = int.Parse((string)((System.Windows.Controls.MenuItem)sender).Tag);
@@ -165,31 +195,37 @@ public partial class MainWindow : Window
         }
     }
 
+    /// <summary>Legt das Fenster im Desktop-Modus direkt über das Desktop-Fenster, also hinter alle normalen Fenster.</summary>
     private void SendToBottom()
     {
         if (_desktopMode && new WindowInteropHelper(this).Handle is { } handle && handle != IntPtr.Zero)
         {
             // Direkt über das Desktop-Fenster (Progman) legen, nicht ganz nach unten: HWND_BOTTOM läge
             // sonst dahinter und wäre vom Hintergrundbild verdeckt.
+            // (Falls das Desktop-Fenster nicht gefunden wird, ganz nach unten.)
             var desktop = FindWindow("Progman", null);
             SetWindowPos(handle, desktop != IntPtr.Zero ? desktop : HwndBottom, 0, 0, 0, 0,
                 SwpNoSize | SwpNoMove | SwpNoActivate);
         }
     }
 
+    /// <summary>Menü „Auf Desktop“ / „Als Fenster“: Einstellung ändern und das Programm neu starten.</summary>
     private void DesktopMode_Click(object sender, RoutedEventArgs e)
     {
         // Transparenz lässt sich nur vor dem Anzeigen des Fensters ändern: Einstellung speichern, neu starten.
         _settings.DesktopMode = !_desktopMode;
         SaveBounds();
         Storage.SaveSettings(_settings);
+        // Neue Instanz starten und diese beenden; die neue liest die geänderte Einstellung beim Start.
         if (Environment.ProcessPath is { } exe)
         {
-            Process.Start(new ProcessStartInfo(exe) { UseShellExecute = true });
+            // „--restart“: Die neue Instanz wartet kurz, bis diese die Einzelinstanz-Sperre freigegeben hat.
+            Process.Start(new ProcessStartInfo(exe, "--restart") { UseShellExecute = true });
         }
         Application.Current.Shutdown();
     }
 
+    /// <summary>Stellt gespeicherte Position und Größe wieder her – nur, wenn sie noch auf einem vorhandenen Bildschirm liegt.</summary>
     private void LoadBounds()
     {
         if (_settings is { Left: { } l, Top: { } t, Width: { } w, Height: { } h }
@@ -201,6 +237,7 @@ public partial class MainWindow : Window
         }
     }
 
+    /// <summary>Merkt sich Position und Größe (nur im Desktop-Modus und nur bei normalem Fenster, nicht minimiert).</summary>
     private void SaveBounds()
     {
         if (_desktopMode && WindowState == WindowState.Normal)
@@ -209,6 +246,7 @@ public partial class MainWindow : Window
         }
     }
 
+    /// <summary>Beim Schließen die Fensterposition sichern.</summary>
     protected override void OnClosing(System.ComponentModel.CancelEventArgs e)
     {
         SaveBounds();
@@ -219,6 +257,7 @@ public partial class MainWindow : Window
         base.OnClosing(e);
     }
 
+    /// <summary>Im Desktop-Modus lässt sich das rahmenlose Fenster an der Überschrift verschieben (nicht über Knöpfen).</summary>
     private void Header_MouseDown(object sender, MouseButtonEventArgs e)
     {
         if (_desktopMode && e.ButtonState == MouseButtonState.Pressed && e.OriginalSource is not System.Windows.Controls.Primitives.ButtonBase)
@@ -229,8 +268,13 @@ public partial class MainWindow : Window
 
     // ---- Ordner-Kacheln: Navigation -------------------------------------
 
+    // Der Weg durch verschachtelte Ordner-Kacheln: leer = oberste Ebene, sonst die geöffneten Ordner-Kacheln nacheinander.
     private readonly List<TileView> _path = [];
 
+    /// <summary>
+    /// Zeigt die aktuelle Ebene an: die Gruppen der obersten Ebene oder den Inhalt der zuletzt geöffneten Ordner-Kachel.
+    /// Menüpunkte für Gruppen sind nur auf der obersten Ebene sichtbar.
+    /// </summary>
     private void ShowCurrent()
     {
         GroupList.ItemsSource = _path.Count == 0 ? _groups : new[] { _path[^1].Content! };
@@ -243,9 +287,11 @@ public partial class MainWindow : Window
         MenuGrouping.Visibility = top;
         MenuClearAll.Visibility = top;
         MenuRestore.Visibility = top;
+        // Überschrift als Pfad, z. B. „Meine Programme › Büro › Office“.
         HeadingText.Text = string.Join(" › ", _path.Select(t => t.Name).Prepend(_settings.Title));
     }
 
+    /// <summary>Eine Ebene zurück (Zurück-Pfeil).</summary>
     private void Back_Click(object sender, RoutedEventArgs e)
     {
         if (_path.Count > 0)
@@ -265,13 +311,16 @@ public partial class MainWindow : Window
         }
     }
 
+    /// <summary>Speichert alle Gruppen mit ihren Kacheln.</summary>
     private void Save() => Storage.Save(_groups.Select(g => g.Group));
 
+    /// <summary>Liefert das Datenobjekt, das hinter dem angeklickten Element steht (z. B. die Kachel hinter einer Schaltfläche).</summary>
     private static T? Context<T>(object sender) where T : class =>
         (sender as FrameworkElement)?.DataContext as T;
 
     // ---- Starten --------------------------------------------------------
 
+    /// <summary>Klick auf eine Kachel: Ordner-Kacheln öffnen, alles andere mit dem zugeordneten Programm starten.</summary>
     private void Tile_Click(object sender, RoutedEventArgs e)
     {
         if (Context<TileView>(sender) is not { } view)
@@ -286,6 +335,7 @@ public partial class MainWindow : Window
         }
         try
         {
+            // UseShellExecute: Windows öffnet Dateien, Ordner und Web-Adressen mit dem dafür eingestellten Programm.
             Process.Start(new ProcessStartInfo(view.Tile.Target) { UseShellExecute = true });
         }
         catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException)
@@ -295,6 +345,7 @@ public partial class MainWindow : Window
         }
     }
 
+    /// <summary>Esc: eine Ebene zurück, auf der obersten Ebene das Fenster schließen.</summary>
     private void Window_KeyDown(object sender, KeyEventArgs e)
     {
         if (e.Key == Key.Escape)
@@ -312,6 +363,7 @@ public partial class MainWindow : Window
 
     // ---- Gruppen --------------------------------------------------------
 
+    /// <summary>Menü „Neue Gruppe“.</summary>
     private void AddGroup_Click(object sender, RoutedEventArgs e)
     {
         if (InputDialog.Ask(this, "Neue Gruppe", "Name der Gruppe:") is not { } name)
@@ -322,6 +374,7 @@ public partial class MainWindow : Window
         Save();
     }
 
+    /// <summary>Klick auf die Überschrift: Titel des Fensters ändern.</summary>
     private void Heading_Click(object sender, RoutedEventArgs e)
     {
         if (InputDialog.Ask(this, "Überschrift ändern", "Neue Überschrift:", _settings.Title) is not { } title)
@@ -333,6 +386,7 @@ public partial class MainWindow : Window
         ShowCurrent();
     }
 
+    /// <summary>Gruppe umbenennen (nur auf der obersten Ebene).</summary>
     private void RenameGroup_Click(object sender, RoutedEventArgs e)
     {
         if (_path.Count > 0 || Context<TileGroupView>(sender) is not { } group
@@ -346,6 +400,7 @@ public partial class MainWindow : Window
         Save();
     }
 
+    /// <summary>Gruppe löschen; bei Gruppen mit Kacheln wird vorher nachgefragt. Es bleibt immer mindestens eine Gruppe.</summary>
     private void DeleteGroup_Click(object sender, RoutedEventArgs e)
     {
         if (_path.Count > 0 || Context<TileGroupView>(sender) is not { } group)
@@ -368,22 +423,27 @@ public partial class MainWindow : Window
 
     // ---- Automatisch gruppieren, alles löschen ---------------------------
 
+    /// <summary>Name der Standardgruppe, in die neue Kacheln und leere Bestände kommen.</summary>
     private const string DefaultGroup = "Allgemein";
 
     // Die Regeln stehen in gruppierung.json (Datenordner) und werden bei jedem Gruppieren neu gelesen.
     private GroupingRules _rules = new();
 
+    /// <summary>Gruppenname einer Kachel nach den aktuellen Regeln.</summary>
     private string TypeGroupName(Tile tile) => _rules.GroupFor(tile);
 
+    /// <summary>Namen aller Gruppen, die für die Kacheln gebraucht werden: ohne Doppelte, in der Reihenfolge der Regeln.</summary>
     private IEnumerable<string> GroupNamesFor(IEnumerable<Tile> tiles) =>
         tiles.Select(TypeGroupName).Distinct().OrderBy(_rules.Rank).ThenBy(n => n, StringComparer.CurrentCultureIgnoreCase);
 
+    /// <summary>Öffnet die Datei mit den Gruppierregeln im Standardeditor.</summary>
     private void EditGrouping_Click(object sender, RoutedEventArgs e)
     {
         Storage.LoadGrouping(); // legt die Datei mit den Standardwerten an, falls sie fehlt
         Process.Start(new ProcessStartInfo(Storage.GroupingFile) { UseShellExecute = true });
     }
 
+    /// <summary>Ersetzt den gesamten Bestand durch die übergebenen Gruppen: Anzeige neu aufbauen und speichern.</summary>
     private void RebuildViews(List<TileGroup> groups)
     {
         if (groups.Count == 0)
@@ -410,6 +470,7 @@ public partial class MainWindow : Window
     {
         if (_path.Count > 0) return;
         _rules = Storage.LoadGrouping();
+        // Sicherheitsabfrage; danach wird vor jeder Änderung eine Sicherung angelegt. Schlägt sie fehl, bleibt alles unverändert.
         if (MessageBox.Show(this, "Alle Kacheln nach Dateityp neu gruppieren? Die bisherigen Gruppen entfallen, vorher wird eine Sicherung angelegt.",
                 Title, MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
         {
@@ -425,6 +486,7 @@ public partial class MainWindow : Window
                 Title, MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
+        // Alle Kacheln einsammeln und je Gruppenname (in Regelreihenfolge) zu neuen Gruppen zusammenfassen.
         var tiles = _groups.SelectMany(g => g.Group.Tiles).ToList();
         var result = new List<TileGroup>();
         foreach (var name in GroupNamesFor(tiles))
@@ -444,6 +506,7 @@ public partial class MainWindow : Window
         if (_path.Count > 0) return;
         _rules = Storage.LoadGrouping();
         var groups = _groups.Select(g => g.Group).ToList();
+        // „Erweitern“ fasst nur die Gruppe „Allgemein“ an; die anderen Gruppen bleiben unverändert.
         var pool = groups.Where(g => g.Name == DefaultGroup).ToList();
         var tiles = pool.SelectMany(g => g.Tiles).ToList();
         if (tiles.Count == 0)
@@ -460,6 +523,7 @@ public partial class MainWindow : Window
         {
             var members = tiles.Where(t => TypeGroupName(t) == name).ToList();
             if (members.Count == 0) continue;
+            // Gibt es die Zielgruppe schon, werden die Kacheln dort angehängt, sonst entsteht sie neu.
             var target = groups.FirstOrDefault(g => g.Name == name);
             if (target is null)
             {
@@ -472,6 +536,7 @@ public partial class MainWindow : Window
         RebuildViews(groups);
     }
 
+    /// <summary>Menü „Alles löschen“: nach Rückfrage und Sicherung alle Gruppen und Kacheln entfernen.</summary>
     private void ClearAll_Click(object sender, RoutedEventArgs e)
     {
         if (_path.Count > 0) return;
@@ -538,6 +603,12 @@ public partial class MainWindow : Window
 
     // ---- Kacheln --------------------------------------------------------
 
+    /// <summary>
+    /// Legt eine Kachel an. Die Art ergibt sich aus dem Ziel: http(s) = Web-Link, vorhandener Ordner = Ordner, sonst Datei.
+    /// </summary>
+    /// <param name="group">Zielgruppe.</param>
+    /// <param name="target">Pfad oder Web-Adresse.</param>
+    /// <param name="name">Anzeigename; null = aus dem Ziel ableiten (Dateiname bzw. Host der Adresse).</param>
     private void AddTile(TileGroupView group, string target, string? name = null)
     {
         var kind = target.StartsWith("http://", StringComparison.OrdinalIgnoreCase)
@@ -557,6 +628,7 @@ public partial class MainWindow : Window
         Save();
     }
 
+    /// <summary>Menü „Programm oder Datei hinzufügen“.</summary>
     private void AddFile_Click(object sender, RoutedEventArgs e)
     {
         var dialog = new OpenFileDialog { Title = "Programm oder Datei wählen" };
@@ -566,6 +638,7 @@ public partial class MainWindow : Window
         }
     }
 
+    /// <summary>Menü „Ordner hinzufügen“.</summary>
     private void AddFolder_Click(object sender, RoutedEventArgs e)
     {
         var dialog = new OpenFolderDialog { Title = "Ordner wählen" };
@@ -575,6 +648,7 @@ public partial class MainWindow : Window
         }
     }
 
+    /// <summary>Menü „Web-Link hinzufügen“; es werden nur http- und https-Adressen akzeptiert.</summary>
     private void AddLink_Click(object sender, RoutedEventArgs e)
     {
         if (Context<TileGroupView>(sender) is not { } group)
@@ -589,6 +663,7 @@ public partial class MainWindow : Window
         }
     }
 
+    /// <summary>Menü „Ordner-Kachel hinzufügen“: eine Kachel, die weitere Kacheln enthält.</summary>
     private void AddStack_Click(object sender, RoutedEventArgs e)
     {
         if (Context<TileGroupView>(sender) is { } group
@@ -601,6 +676,7 @@ public partial class MainWindow : Window
         }
     }
 
+    /// <summary>Kachel umbenennen; die Anzeige wird durch eine neue Ansicht ersetzt, damit sich der Name aktualisiert.</summary>
     private void RenameTile_Click(object sender, RoutedEventArgs e)
     {
         if (Context<TileView>(sender) is not { } view
@@ -618,6 +694,7 @@ public partial class MainWindow : Window
         Save();
     }
 
+    /// <summary>Kachel entfernen; bei Ordner-Kacheln mit Inhalt wird vorher nachgefragt.</summary>
     private void RemoveTile_Click(object sender, RoutedEventArgs e)
     {
         if (Context<TileView>(sender) is not { } view)
@@ -635,6 +712,7 @@ public partial class MainWindow : Window
         Save();
     }
 
+    /// <summary>Zeigt die Datei im Explorer (markiert) bzw. öffnet den Ordner. Für Web-Links und Ordner-Kacheln gibt es nichts zu zeigen.</summary>
     private void OpenLocation_Click(object sender, RoutedEventArgs e)
     {
         if (Context<TileView>(sender) is not { } view || view.Tile.Kind is TileKind.Url or TileKind.Stack)
@@ -648,6 +726,7 @@ public partial class MainWindow : Window
 
     // ---- Drag & Drop ----------------------------------------------------
 
+    /// <summary>Verarbeitet etwas, das auf eine Gruppe fallengelassen wurde: Dateien/Ordner oder ein Web-Link.</summary>
     private void DropFiles(DragEventArgs e, TileGroupView group)
     {
         if (e.Data.GetData(DataFormats.FileDrop) is string[] paths)
@@ -665,12 +744,15 @@ public partial class MainWindow : Window
         }
     }
 
+    // Eigene Datenformate für das Ziehen: Kachel bzw. Gruppe; sie unterscheiden internes Verschieben von Dateien von außen.
     private const string TileFormat = "DesktopTiles.TileView";
+    // Position beim Drücken der Maustaste; erst ab einer Mindestdistanz beginnt das Ziehen (sonst wäre jeder Klick ein Ziehen).
     private Point _dragStart;
 
     private void Tile_PreviewMouseDown(object sender, MouseButtonEventArgs e) =>
         _dragStart = e.GetPosition(null);
 
+    /// <summary>Beginnt das Ziehen einer Kachel, sobald die Maus bei gedrückter Taste weit genug bewegt wurde.</summary>
     private void Tile_PreviewMouseMove(object sender, MouseEventArgs e)
     {
         if (e.LeftButton != MouseButtonState.Pressed || Context<TileView>(sender) is not { } view)
@@ -702,6 +784,7 @@ public partial class MainWindow : Window
         Save();
     }
 
+    /// <summary>Kachel oder Datei auf eine Kachel fallengelassen: auf Ordner-Kachel hineinlegen, sonst vor die Kachel einsortieren.</summary>
     private void Tile_Drop(object sender, DragEventArgs e)
     {
         if (e.Data.GetData(TileFormat) is TileView source && Context<TileView>(sender) is { } target)
@@ -726,6 +809,7 @@ public partial class MainWindow : Window
         }
     }
 
+    // Dasselbe Verfahren zum Verschieben ganzer Gruppen (Ziehen am Gruppennamen).
     private const string GroupFormat = "DesktopTiles.GroupView";
     private Point _groupDragStart;
 
@@ -748,6 +832,7 @@ public partial class MainWindow : Window
         DragDrop.DoDragDrop((DependencyObject)sender, new DataObject(GroupFormat, group), DragDropEffects.Move);
     }
 
+    /// <summary>Verschiebt eine Gruppe an eine neue Position; ungültige Ziele werden ignoriert.</summary>
     private void MoveGroup(TileGroupView group, int newIndex)
     {
         var oldIndex = _groups.IndexOf(group);
@@ -759,6 +844,7 @@ public partial class MainWindow : Window
         Save();
     }
 
+    /// <summary>Menü „Gruppe nach oben“.</summary>
     private void MoveGroupUp_Click(object sender, RoutedEventArgs e)
     {
         if (_path.Count == 0 && Context<TileGroupView>(sender) is { } group)
@@ -767,6 +853,7 @@ public partial class MainWindow : Window
         }
     }
 
+    /// <summary>Menü „Gruppe nach unten“.</summary>
     private void MoveGroupDown_Click(object sender, RoutedEventArgs e)
     {
         if (_path.Count == 0 && Context<TileGroupView>(sender) is { } group)
@@ -775,6 +862,7 @@ public partial class MainWindow : Window
         }
     }
 
+    /// <summary>Etwas auf eine Gruppe fallengelassen: eine Gruppe (verschieben), eine Kachel (umsortieren) oder Dateien/Links (neu anlegen).</summary>
     private void Group_Drop(object sender, DragEventArgs e)
     {
         if (Context<TileGroupView>(sender) is not { } group)
@@ -799,6 +887,7 @@ public partial class MainWindow : Window
         e.Handled = true;
     }
 
+    /// <summary>Dateien auf das Fenster: in die geöffnete Ordner-Kachel, sonst in die erste Gruppe.</summary>
     private void Window_Drop(object sender, DragEventArgs e)
     {
         if (_path.Count > 0)

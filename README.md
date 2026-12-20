@@ -54,6 +54,12 @@ kommen nicht automatisch dazu, sie lassen sich per Drag & Drop ergänzen.
 Unterordner Visual Studio Werkzeuge, Git, Python, PowerShell, Windows Kits, Azure
 und Elektronik & Hardware.
 
+## Einzelinstanz (Singleton)
+
+Das Programm läuft nur einmal. Ein zweiter Start (Startmenü, Autostart, Doppelklick) holt das Fenster der laufenden Instanz
+nach vorn und beendet sich sofort. Umgesetzt in `SingleInstance.cs` (benannter Mutex pro Windows-Anmeldung plus Signal-Ereignis);
+der Neustart beim Wechsel Fenster/Desktop-Modus startet sich mit `--restart` und wartet kurz auf die alte Instanz.
+
 ## Desktop-Modus
 „Auf Desktop“ macht das Fenster rahmenlos und durchsichtig, ohne Taskleisten-
 symbol. Nach Benutzung geht es wieder hinter alle anderen Fenster, sodass die
