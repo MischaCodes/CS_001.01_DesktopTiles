@@ -6,12 +6,15 @@ namespace DesktopTiles;
 /// <summary>Speichert die Kacheln als JSON im Datenordner (MWG_DATASPACE).</summary>
 public static class Storage
 {
+    /// <summary>Name des Projektordners im Datenbereich. Daten liegen getrennt vom Programm, damit eine Neuinstallation sie nicht löscht.</summary>
     private const string ProjectName = "CS_001.01_DesktopTiles";
+    /// <summary>JSON-Einstellungen: eingerückt, damit die Dateien von Hand lesbar bleiben.</summary>
     private static readonly JsonSerializerOptions Options = new()
     {
         WriteIndented = true,
     };
 
+    /// <summary>Pfad der Kachel-Datei: %MWG_DATASPACE%\CS_001.01_DesktopTiles\tiles.json (ohne Variable: D:\Dataspace).</summary>
     public static string DataFile
     {
         get
@@ -25,6 +28,10 @@ public static class Storage
         }
     }
 
+    /// <summary>
+    /// Lädt die Kachelgruppen. Fehlt die Datei oder ist sie leer, entsteht eine Gruppe „Allgemein“.
+    /// </summary>
+    /// <param name="path">Anderer Pfad (für Tests); null = Standarddatei.</param>
     public static List<TileGroup> Load(string? path = null)
     {
         path ??= DataFile;
@@ -45,6 +52,10 @@ public static class Storage
         }
     }
 
+    /// <summary>
+    /// Speichert die Kachelgruppen sicher: erst in eine temporäre Datei schreiben, dann umbenennen.
+    /// Bricht das Programm mitten im Schreiben ab, bleibt die alte Datei vollständig erhalten.
+    /// </summary>
     public static void Save(IEnumerable<TileGroup> groups, string? path = null)
     {
         path ??= DataFile;
@@ -64,6 +75,7 @@ public static class Storage
         return file;
     }
 
+    /// <summary>Ordner mit den Sicherungen.</summary>
     public static string BackupFolder => Path.Combine(Path.GetDirectoryName(DataFile)!, "Sicherung");
 
     /// <summary>Liest eine Sicherung, ohne die Datei zu verändern; null bei ungültigem Inhalt.</summary>
@@ -80,6 +92,7 @@ public static class Storage
         }
     }
 
+    /// <summary>Datei mit den Regeln für das automatische Gruppieren.</summary>
     public static string GroupingFile => Path.Combine(Path.GetDirectoryName(DataFile)!, "gruppierung.json");
 
     /// <summary>Liest die Gruppierregeln; fehlt die Datei, wird sie mit den Standardwerten angelegt.</summary>
@@ -100,8 +113,10 @@ public static class Storage
         }
     }
 
+    /// <summary>Datei mit den Einstellungen.</summary>
     private static string SettingsFile => Path.Combine(Path.GetDirectoryName(DataFile)!, "settings.json");
 
+    /// <summary>Lädt die Einstellungen; fehlt die Datei oder ist sie defekt, gelten die Standardwerte.</summary>
     public static Settings LoadSettings()
     {
         try
@@ -116,6 +131,7 @@ public static class Storage
         }
     }
 
+    /// <summary>Speichert die Einstellungen.</summary>
     public static void SaveSettings(Settings settings)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(SettingsFile)!);
@@ -136,6 +152,7 @@ public class Settings
     public string Title { get; set; } = "Meine Programme";
 
     /// <summary>Position und Größe des Fensters im Desktop-Modus.</summary>
+    // Fensterposition und -größe; null bedeutet „Standard“.
     public double? Left { get; set; }
     public double? Top { get; set; }
     public double? Width { get; set; }
@@ -145,18 +162,23 @@ public class Settings
 /// <summary>Regeln des automatischen Gruppierens (gruppierung.json).</summary>
 public class GroupingRules
 {
+    /// <summary>Eine Gruppierregel: Name der Gruppe, passende Dateiendungen und optional passende Stichwörter.</summary>
     public class Rule
     {
         public string Name { get; set; } = "";
+        /// <summary>Dateiendungen, auf die die Regel zutrifft (mit oder ohne Punkt).</summary>
         public List<string> Endungen { get; set; } = [];
 
         /// <summary>Optional: Die Regel gilt nur, wenn einer dieser Begriffe im Kachelnamen oder Ziel vorkommt.</summary>
         public List<string> Stichwörter { get; set; } = [];
     }
 
+    /// <summary>Endungen startbarer Programme; die Regeln mit Stichwörtern (Browser, Office ...) gelten für sie.</summary>
     private static readonly List<string> Launchable = [".exe", ".lnk", ".msi", ".appref-ms", ".appx", ".msix"];
 
     /// <summary>Gruppen in Anzeigereihenfolge; die erste Regel gewinnt, bei der Endung (und ggf. Stichwort) passt.</summary>
+    // Die Reihenfolge ist wichtig: Die erste passende Regel entscheidet. Deshalb stehen die Regeln mit Stichwörtern
+    // vor den allgemeinen („Programme“, „Verknüpfungen“).
     public List<Rule> Gruppen { get; set; } =
     [
         new() { Name = "Eigene Werkzeuge", Endungen = [".cmd", ".bat", ".ps1", ".py"], Stichwörter = ["\\MWG\\"] },
@@ -190,11 +212,15 @@ public class GroupingRules
     public string WebLinks { get; set; } = "Web-Links";
 
     /// <summary>Unbekannte Endung; {0} wird durch die Endung ersetzt. Ohne {0} landen alle in einer Gruppe.</summary>
+    /// <summary>Gruppenname für unbekannte Endungen; {0} wird durch die Endung ersetzt.</summary>
     public string UnbekannteEndung { get; set; } = "Sonstige ({0})";
+    /// <summary>Gruppenname für Dateien ohne Endung und Ersatz für leer gelassene Sondergruppen.</summary>
     public string OhneEndung { get; set; } = "Sonstiges";
 
+    /// <summary>Bestimmt den Namen der Gruppe, in die eine Kachel gehört.</summary>
     public string GroupFor(Tile tile)
     {
+        // Sonderfälle zuerst: Ordner-Kacheln, Ordner und Web-Links haben feste Gruppen.
         var name = tile.Kind switch
         {
             TileKind.Stack => OrdnerKacheln,
@@ -206,6 +232,7 @@ public class GroupingRules
         {
             return string.IsNullOrWhiteSpace(name) ? OhneEndung : name;
         }
+        // Alle anderen Kacheln: die erste Regel, bei der Endung und (falls angegeben) ein Stichwort passen, bestimmt die Gruppe.
         var ext = Path.GetExtension(tile.Target).ToLowerInvariant();
         foreach (var rule in Gruppen)
         {
@@ -217,10 +244,15 @@ public class GroupingRules
                 return rule.Name;
             }
         }
+        // Keine Regel passt: Gruppe nach der Endung benennen, oder „Sonstiges“, wenn es keine gibt.
         return ext.Length > 1 ? string.Format(UnbekannteEndung, ext) : OhneEndung;
     }
 
     /// <summary>Sortierschlüssel: Regeln in Dateireihenfolge, dann Ordner, Ordner-Kacheln, Web-Links, Rest.</summary>
+    /// <summary>
+    /// Sortierschlüssel einer Gruppe, damit die Anzeige-Reihenfolge den Regeln folgt:
+    /// Regeln in Dateireihenfolge, dann Ordner, Ordner-Kacheln, Web-Links, zuletzt alles andere.
+    /// </summary>
     public int Rank(string name)
     {
         var index = Gruppen.FindIndex(r => r.Name == name);

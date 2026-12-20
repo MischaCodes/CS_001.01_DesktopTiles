@@ -4,13 +4,17 @@
         Title="Desktop-Kacheln" Width="760" Height="560" MinWidth="420" MinHeight="300"
         Background="{StaticResource Bg}" WindowStartupLocation="CenterScreen"
         AllowDrop="True" Drop="Window_Drop" KeyDown="Window_KeyDown">
+    <!-- Aufbau: oben die Überschrift mit Zurück-Pfeil und Menü, darunter die scrollbare Liste der Gruppen. -->
+    <!-- AllowDrop/Drop am Fenster: Dateien und Links, die irgendwo hineingezogen werden, legen eine Kachel an. -->
     <Grid Margin="16">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
 
+        <!-- Kopfzeile. Der fast durchsichtige Hintergrund (#01000000) macht sie klickbar, damit das Fenster im Desktop-Modus an ihr verschoben werden kann. -->
         <DockPanel Grid.Row="0" Margin="0,0,0,12" Background="#01000000" MouseLeftButtonDown="Header_MouseDown">
+            <!-- Hauptmenü (rechte Maustaste auf die Überschrift): Gruppen, Größe, automatisches Gruppieren, Sicherung, Desktop-Modus. -->
             <DockPanel.ContextMenu>
                 <ContextMenu>
                     <MenuItem x:Name="MenuAddGroup" Header="+ Gruppe" Click="AddGroup_Click"/>
@@ -30,6 +34,7 @@
                     <MenuItem x:Name="MenuDesktop" Header="Auf Desktop" Click="DesktopMode_Click"/>
                 </ContextMenu>
             </DockPanel.ContextMenu>
+            <!-- Zurück-Pfeil: nur in einer Ordner-Kachel sichtbar. Eine hierauf gezogene Kachel wandert eine Ebene nach oben. -->
             <Button x:Name="BackButton" DockPanel.Dock="Left" Content="←" Margin="0,0,10,0" FontSize="16"
                     Style="{StaticResource FlatButton}" Click="Back_Click" Visibility="Collapsed"
                     AllowDrop="True" Drop="Back_Drop"
@@ -39,6 +44,7 @@
                        Effect="{StaticResource TextShadow}"/>
         </DockPanel>
 
+        <!-- Gruppenliste: Die Gruppen fließen nebeneinander und brechen um (WrapPanel). -->
         <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
             <ItemsControl x:Name="GroupList">
                 <ItemsControl.ItemsPanel>
@@ -46,6 +52,7 @@
                 </ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
                     <DataTemplate>
+                        <!-- Darstellung einer Gruppe: Name (zugleich Griff zum Verschieben und Menü) und darunter ihre Kacheln. Die maximale Breite verhindert, dass eine Gruppe breiter als das Fenster wird. -->
                         <Border Padding="0,0,16,16" VerticalAlignment="Top"
                                 MaxWidth="{Binding ViewportWidth, RelativeSource={RelativeSource AncestorType=ScrollViewer}}">
                         <StackPanel AllowDrop="True" Drop="Group_Drop" Background="Transparent">
@@ -55,6 +62,7 @@
                                            PreviewMouseMove="GroupName_PreviewMouseMove"
                                            ToolTip="Ziehen: Gruppe verschieben"
                                            Foreground="{StaticResource Fg}" Effect="{StaticResource TextShadow}" VerticalAlignment="Center">
+                                    <!-- Menü der Gruppe: Kacheln hinzufügen, verschieben, umbenennen, löschen. -->
                                     <TextBlock.ContextMenu>
                                         <ContextMenu>
                                             <MenuItem Header="+ Kachel hinzufügen">
@@ -72,17 +80,20 @@
                                     </TextBlock.ContextMenu>
                                 </TextBlock>
                             </DockPanel>
+                            <!-- Die Kacheln der Gruppe; ebenfalls in einem WrapPanel. -->
                             <ItemsControl ItemsSource="{Binding Tiles}">
                                 <ItemsControl.ItemsPanel>
                                     <ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate>
                                 </ItemsControl.ItemsPanel>
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
+                                        <!-- Eine Kachel: Klick startet sie, Ziehen verschiebt sie, Drop darauf sortiert ein oder legt in einen Ordner. -->
                                         <Button Style="{StaticResource TileButton}" Click="Tile_Click"
                                                 ToolTip="{Binding Hint}" AllowDrop="True"
                                                 PreviewMouseLeftButtonDown="Tile_PreviewMouseDown"
                                                 PreviewMouseMove="Tile_PreviewMouseMove"
                                                 Drop="Tile_Drop">
+                                            <!-- Menü der Kachel. -->
                                             <Button.ContextMenu>
                                                 <ContextMenu>
                                                     <MenuItem Header="Umbenennen …" Click="RenameTile_Click"/>
@@ -90,6 +101,7 @@
                                                     <MenuItem Header="Entfernen" Click="RemoveTile_Click"/>
                                                 </ContextMenu>
                                             </Button.ContextMenu>
+                                            <!-- Inhalt: Windows-Symbol, falls vorhanden, sonst ein Ersatzzeichen; darunter der Name. -->
                                             <StackPanel>
                                                 <Image Source="{Binding Icon}" Width="{DynamicResource IconSize}" Height="{DynamicResource IconSize}"
                                                        Visibility="{Binding HasIcon, Converter={StaticResource BoolToVis}}"/>
