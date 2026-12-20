@@ -19,4 +19,9 @@
     <Using Remove="System.Drawing" />
   </ItemGroup>
 
+  <!-- Das Symbol zusätzlich in die Anwendung einbetten, damit jedes Fenster es als Fenster- und Taskleistensymbol verwendet. -->
+  <ItemGroup>
+    <Resource Include="app.ico" />
+  </ItemGroup>
+
 </Project>

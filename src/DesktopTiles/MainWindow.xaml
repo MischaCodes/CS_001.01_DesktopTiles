@@ -1,4 +1,5 @@
 <Window x:Class="DesktopTiles.MainWindow"
+        Icon="/app.ico"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Desktop-Kacheln" Width="760" Height="560" MinWidth="420" MinHeight="300"
