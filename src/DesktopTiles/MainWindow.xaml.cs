@@ -209,6 +209,23 @@ public partial class MainWindow : Window
         }
     }
 
+    /// <summary>Das Infofenster, solange es offen ist.</summary>
+    private InfoWindow? _info;
+
+    /// <summary>Menü „Info …“: öffnet die Erklärungen; ist das Fenster schon offen, kommt es nach vorn.</summary>
+    private void Info_Click(object sender, RoutedEventArgs e)
+    {
+        if (_info is not null)
+        {
+            _info.Activate();
+            return;
+        }
+        // Mit Besitzer: Schließt das Hauptfenster, schließt sich das Infofenster mit.
+        _info = new InfoWindow { Owner = this };
+        _info.Closed += (_, _) => _info = null;
+        _info.Show();
+    }
+
     /// <summary>Menü „Auf Desktop“ / „Als Fenster“: Einstellung ändern und das Programm neu starten.</summary>
     private void DesktopMode_Click(object sender, RoutedEventArgs e)
     {

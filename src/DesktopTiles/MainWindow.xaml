@@ -33,6 +33,8 @@
                     <MenuItem x:Name="MenuRestore" Header="Sicherung laden …" Click="Restore_Click"/>
                     <Separator/>
                     <MenuItem x:Name="MenuDesktop" Header="Auf Desktop" Click="DesktopMode_Click"/>
+                    <Separator/>
+                    <MenuItem Header="Info …" Click="Info_Click"/>
                 </ContextMenu>
             </DockPanel.ContextMenu>
             <!-- Zurück-Pfeil: nur in einer Ordner-Kachel sichtbar. Eine hierauf gezogene Kachel wandert eine Ebene nach oben. -->
